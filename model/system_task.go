@@ -210,12 +210,20 @@ func GetLatestSystemTasks(taskTypes []string) (map[string]*SystemTask, error) {
 		return tasksByType, nil
 	}
 
-	subQuery := DB.Model(&SystemTask{}).
+	var maxIDs []int64
+	if err := DB.Model(&SystemTask{}).
 		Select("MAX(id)").
 		Where("type IN ?", taskTypes).
-		Group("type")
+		Group("type").
+		Pluck("MAX(id)", &maxIDs).Error; err != nil {
+		return nil, err
+	}
+	if len(maxIDs) == 0 {
+		return tasksByType, nil
+	}
+
 	var tasks []*SystemTask
-	if err := DB.Where("id IN (?)", subQuery).Find(&tasks).Error; err != nil {
+	if err := DB.Where("id IN ?", maxIDs).Find(&tasks).Error; err != nil {
 		return nil, err
 	}
 	for _, task := range tasks {
