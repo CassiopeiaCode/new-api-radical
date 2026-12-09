@@ -396,14 +396,14 @@ export function RecentCalls() {
                     </strong>
                   </span>
                   <span>
-                    User:{' '}
+                    {t('User')}:{' '}
                     <strong className='text-foreground tabular-nums'>
                       {selected.user_id}
                     </strong>
                   </span>
                   {selected.channel_id ? (
                     <span>
-                      Channel:{' '}
+                      {t('Channel')}:{' '}
                       <strong className='text-foreground tabular-nums'>
                         #{selected.channel_id}
                       </strong>
@@ -434,7 +434,7 @@ export function RecentCalls() {
                   <div className='shrink-0 border-b px-3 py-1.5'>
                     <TabsList className='h-7'>
                       <TabsTrigger value='raw' className='text-xs'>
-                        JSON
+                        {t('JSON')}
                       </TabsTrigger>
                       <TabsTrigger value='request' className='text-xs'>
                         {t('Request')}
@@ -462,7 +462,7 @@ export function RecentCalls() {
                       Object.keys(selected.request.headers).length > 0 && (
                         <div>
                           <div className='text-muted-foreground mb-1.5 text-xs font-semibold uppercase'>
-                            Headers
+                            {t('Headers')}
                           </div>
                           <div className='overflow-auto rounded-md border'>
                             <Table>
@@ -486,10 +486,10 @@ export function RecentCalls() {
                       )}
                     <div className='flex min-h-0 flex-1 flex-col'>
                       <div className='text-muted-foreground mb-1.5 text-xs font-semibold uppercase'>
-                        Body
+                        {t('Body')}
                       </div>
                       <pre className='bg-muted/50 min-h-32 flex-1 overflow-auto rounded-md border p-3 font-mono text-xs leading-relaxed whitespace-pre'>
-                        {prettyBody(selected.request?.body) || '(empty)'}
+                        {prettyBody(selected.request?.body) || t('(empty)')}
                       </pre>
                     </div>
                   </TabsContent>
@@ -501,7 +501,7 @@ export function RecentCalls() {
                     {selected.stream?.aggregated_text && (
                       <div>
                         <div className='text-muted-foreground mb-1.5 text-xs font-semibold uppercase'>
-                          Aggregated Stream Text
+                          {t('Aggregated Stream Text')}
                         </div>
                         <pre className='bg-muted/50 max-h-64 overflow-auto rounded-md border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
                           {selected.stream.aggregated_text}
@@ -511,7 +511,7 @@ export function RecentCalls() {
                     {selected.response?.body && (
                       <div>
                         <div className='text-muted-foreground mb-1.5 text-xs font-semibold uppercase'>
-                          Response Body
+                          {t('Response Body')}
                         </div>
                         <pre className='bg-muted/50 max-h-96 overflow-auto rounded-md border p-3 font-mono text-xs leading-relaxed whitespace-pre'>
                           {prettyBody(selected.response.body)}
@@ -522,7 +522,7 @@ export function RecentCalls() {
                       selected.stream.chunks.length > 0 && (
                         <div>
                           <div className='text-muted-foreground mb-1.5 text-xs font-semibold uppercase'>
-                            Stream Chunks ({selected.stream.chunks.length})
+                            {t('Stream Chunks')} ({selected.stream.chunks.length})
                           </div>
                           <pre className='bg-muted/50 max-h-80 overflow-auto rounded-md border p-3 font-mono text-xs leading-relaxed whitespace-pre'>
                             {selected.stream.chunks.join('\n')}
@@ -533,7 +533,7 @@ export function RecentCalls() {
                       !selected.response?.body &&
                       !(selected.stream?.chunks?.length) && (
                         <div className='text-muted-foreground py-8 text-center text-xs'>
-                          (empty)
+                          {t('(empty)')}
                         </div>
                       )}
                   </TabsContent>

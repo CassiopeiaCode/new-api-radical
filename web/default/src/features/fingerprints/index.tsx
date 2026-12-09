@@ -363,8 +363,8 @@ function FingerprintTable({
       <Table className='min-w-[720px]'>
         <TableHeader className='bg-muted/50 sticky top-0 z-10'>
           <TableRow>
-            <TableHead className='w-[36%]'>Visitor ID</TableHead>
-            <TableHead className='w-[20%]'>IP</TableHead>
+            <TableHead className='w-[36%]'>{t('Visitor ID')}</TableHead>
+            <TableHead className='w-[20%]'>{t('IP')}</TableHead>
             <TableHead className='w-[18%]'>{t('User')}</TableHead>
             <TableHead className='w-[18%]'>{t('Last seen')}</TableHead>
             {onInspect && <TableHead className='w-[8%] text-right' />}

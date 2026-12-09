@@ -609,8 +609,9 @@
 - 显式配置的自定义厂商优先；无法识别的模型仍为 Unknown，不虚构厂商。不修改用量、token、金额或价格配置。
 - 数据库修复以应用账号补齐缺失厂商，已分配厂商不覆盖，写入前保存记录备份。回归测试覆盖历史 fingerprint、带路由模型、别名注释误导、自定义厂商和无法识别名称。
 
-## 2026-12-09 已实现：修复 `system_tasks` 定时查询全表扫描 & 优化 Fingerprints / Recent Calls 页面 UI
+## 2026-12-09 已实现：修复 `system_tasks` 定时查询全表扫描 & 优化 Fingerprints / Recent Calls / Active Tasks 页面 UI 与 i18n
 
-- **数据库慢查询修复**（`model/system_task.go`，`v100.0.49`）：`service/system_task.go` 的 `runSystemTaskScheduler` 每 15 秒调用 `model.GetLatestSystemTasks(taskTypes)`，原实现使用 `WHERE id IN (SELECT MAX(id) FROM system_tasks WHERE type IN (...) GROUP BY type)`；MySQL 8.4 对含 `GROUP BY` + 聚合函数的 `IN` 子查询不会物化走主键索引，导致外层 `system_tasks` 持续发生 `type=ALL` 全表扫描（约 21 万行，单次 1.0s~1.6s）。现拆分为两步查询——先通过 `idx_system_tasks_type` 索引 `Pluck("MAX(id)")` 查出各类型最新主键 ID，若非空再用 `WHERE id IN ?` 走主键点查，兼容 MySQL / PostgreSQL / SQLite 并保留原有返回语义与 `TestGetLatestSystemTasks` 单测覆盖。
+- **数据库慢查询修复**（`model/system_task.go`，`v100.0.49` / `v100.0.50`）：`service/system_task.go` 的调度与认领循环每 15 秒调用 `model.GetLatestSystemTasks` 与 `model.FindEarliestPendingSystemTasks`，原实现均使用 `WHERE id IN (SELECT MAX/MIN(id) FROM system_tasks ... GROUP BY type)`；MySQL 8.4 对含 `GROUP BY` + 聚合函数的 `IN` 子查询不会物化走主键索引，导致外层 `system_tasks` 持续发生 `type=ALL` 全表扫描（约 21 万行，单次 1.0s~1.6s）。现均拆分为两步查询——先通过 `idx_system_tasks_type` 索引 `Pluck("MAX(id)"/"MIN(id)")` 查出目标主键 ID，若非空再用 `WHERE id IN ?` 走主键点查，兼容 MySQL / PostgreSQL / SQLite 并保留原有返回语义与单测覆盖。
 - **Fingerprints 页面 UI 优化**（`web/default/src/features/fingerprints/index.tsx`）：补充顶部汇总卡片、防抖搜索与清空按钮、共享指纹与最近记录 Tab 切换、shadcn `Table` 固定表头与空态/加载态、Visitor ID/IP 一键复制、Unix 时间戳本地化格式化，以及点击「Inspect」以 `Dialog` 弹窗展示关联用户。
 - **Recent Calls 页面 UI 优化**（`web/default/src/features/recent-calls/index.tsx`）：补齐表格内边距与固定表头、状态码语义色徽章、选中行高亮、关键词过滤与 `All / 2xx / Errors` 状态筛选、一键复制脱敏 JSON，以及右侧详情区的元数据头、错误横幅与 `JSON / Request / Response` 分栏视图（保留独立双向滚动）。
+- **Active Tasks 页面 UI 优化与三页 i18n 补全**（`web/default/src/features/active-tasks/index.tsx`、`web/default/src/i18n/locales/{en,zh,zh-TW}.json`，`v100.0.50`）：将统计窗口切换重构为分段按钮组，新增用户名/ID 搜索过滤、顶部指标卡片与全局槽位使用率进度条、当前占用与历史记录 Tab 分栏、排名与单用户槽位使用率进度条，并为 `fingerprints`、`recent-calls`、`active-tasks` 三个页面的全部文案补全 `en` / `zh` / `zh-TW` 翻译。
