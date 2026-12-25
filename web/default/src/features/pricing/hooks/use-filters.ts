@@ -33,6 +33,7 @@ import {
 } from '../constants'
 import { filterAndSortModels, extractAllTags } from '../lib/filters'
 import { sortModelsByHealth } from '../lib/health-sort'
+import { sortModelsByRecommendation } from '../lib/recommendation-sort'
 import type { PricingModel, TokenUnit } from '../types'
 
 type FilterState = {
@@ -89,7 +90,7 @@ export function useFilters(models: PricingModel[]) {
   }, [perfQuery.data])
 
   const searchInput = filterState.search || ''
-  const sortBy = filterState.sort || SORT_OPTIONS.HEALTH
+  const sortBy = filterState.sort || SORT_OPTIONS.RECOMMENDED
   const vendorFilter = filterState.vendor || FILTER_ALL
   const groupFilter = filterState.group || FILTER_ALL
   const quotaTypeFilter = filterState.quotaType || QUOTA_TYPES.ALL
@@ -118,7 +119,7 @@ export function useFilters(models: PricingModel[]) {
   )
   const setSortBy = useCallback(
     (v: string) =>
-      updateFilters({ sort: v === SORT_OPTIONS.HEALTH ? undefined : v }),
+      updateFilters({ sort: v === SORT_OPTIONS.RECOMMENDED ? undefined : v }),
     [updateFilters]
   )
   const setVendorFilter = useCallback(
@@ -177,6 +178,13 @@ export function useFilters(models: PricingModel[]) {
       tag: tagFilter,
       sortBy,
     })
+    if (sortBy === SORT_OPTIONS.RECOMMENDED) {
+      return sortModelsByRecommendation(
+        filtered,
+        perfQuery.data?.data.models ?? [],
+        models
+      )
+    }
     return sortBy === SORT_OPTIONS.HEALTH
       ? sortModelsByHealth(filtered, healthRates)
       : filtered
@@ -190,6 +198,7 @@ export function useFilters(models: PricingModel[]) {
     tagFilter,
     sortBy,
     healthRates,
+    perfQuery.data,
   ])
 
   const hasActiveFilters = useMemo(
