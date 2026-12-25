@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 
 import type { PerfModelSummary } from '@/features/performance-metrics/types'
 
-/** Rank by (24h success percentage + tokens/second) / latency in ms. */
+/** Rank by (tokens/second × 24h success percentage) / latency in ms. */
 export function sortModelsByRecommendation<T extends { model_name: string }>(
   models: T[],
   metrics: PerfModelSummary[],
@@ -54,7 +54,7 @@ export function sortModelsByRecommendation<T extends { model_name: string }>(
     const value = values.get(model.model_name) ?? []
     scores.set(
       model.model_name,
-      ((value[0] ?? averages[0]) + (value[1] ?? averages[1])) /
+      ((value[1] ?? averages[1]) * (value[0] ?? averages[0])) /
         (value[2] ?? averages[2])
     )
   }
