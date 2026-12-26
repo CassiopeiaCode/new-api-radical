@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -26,6 +28,15 @@ func GetTopUpInfo(c *gin.Context) {
 
 	// 获取支付方式
 	payMethods := operation_setting.PayMethods
+	if dripClient() == nil {
+		filtered := make([]map[string]string, 0, len(payMethods))
+		for _, method := range payMethods {
+			if method["type"] != dripPayMethod {
+				filtered = append(filtered, method)
+			}
+		}
+		payMethods = filtered
+	}
 	if !complianceConfirmed {
 		payMethods = []map[string]string{}
 	}
@@ -184,6 +195,40 @@ func GetEpayClient() *epay.Client {
 	return withUrl
 }
 
+const dripPayMethod = "drip"
+
+func dripPartner() string { return strings.TrimSpace(os.Getenv("DRIP_PID")) }
+
+func dripClient() *epay.Client {
+	pid, key := dripPartner(), strings.TrimSpace(os.Getenv("DRIP_KEY"))
+	if pid == "" || key == "" {
+		return nil
+	}
+	address := strings.TrimSpace(os.Getenv("DRIP_ADDRESS"))
+	if address == "" {
+		address = "https://drip.abnt.it/epay"
+	}
+	client, err := epay.NewClient(&epay.Config{PartnerID: pid, Key: key}, address)
+	if err != nil {
+		return nil
+	}
+	return client
+}
+
+func epayClientFor(method string) *epay.Client {
+	if method == dripPayMethod {
+		return dripClient()
+	}
+	return GetEpayClient()
+}
+
+func epayClientOf(params map[string]string) *epay.Client {
+	if pid := dripPartner(); pid != "" && params["pid"] == pid {
+		return dripClient()
+	}
+	return GetEpayClient()
+}
+
 func getPayMoney(amount int64, group string) float64 {
 	dAmount := decimal.NewFromInt(amount)
 	// 充值金额以“展示类型”为准：
@@ -258,7 +303,7 @@ func RequestEpay(c *gin.Context) {
 	notifyUrl, _ := url.Parse(callBackAddress + "/api/user/epay/notify")
 	tradeNo := fmt.Sprintf("%s%d", common.GetRandomString(6), time.Now().Unix())
 	tradeNo = fmt.Sprintf("USR%dNO%s", id, tradeNo)
-	client := GetEpayClient()
+	client := epayClientFor(req.PaymentMethod)
 	if client == nil {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "当前管理员未配置支付信息"})
 		return
@@ -379,7 +424,7 @@ func EpayNotify(c *gin.Context) {
 		_, _ = c.Writer.Write([]byte("fail"))
 		return
 	}
-	client := GetEpayClient()
+	client := epayClientOf(params)
 	if client == nil {
 		logger.LogError(c.Request.Context(), fmt.Sprintf("易支付 client 未初始化 path=%q client_ip=%s", c.Request.RequestURI, c.ClientIP()))
 		_, err := c.Writer.Write([]byte("fail"))

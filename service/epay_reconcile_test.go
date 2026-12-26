@@ -19,7 +19,7 @@ func TestValidateEpayResult(t *testing.T) {
 		OutTradeNo: "order-1",
 		Money:      "12.50",
 	}
-	if err := validateEpayResult(valid, "order-1", 12.50); err != nil {
+	if err := validateEpayResult(valid, "order-1", 12.50, "merchant-42"); err != nil {
 		t.Fatalf("valid provider result rejected: %v", err)
 	}
 
@@ -37,7 +37,7 @@ func TestValidateEpayResult(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			result := *valid
 			tt.mutate(&result)
-			if err := validateEpayResult(&result, "order-1", 12.50); err == nil {
+			if err := validateEpayResult(&result, "order-1", 12.50, "merchant-42"); err == nil {
 				t.Fatal("invalid provider result accepted")
 			}
 		})

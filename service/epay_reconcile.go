@@ -8,6 +8,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -91,13 +92,13 @@ func (r *EpayReconcileReport) add(item EpayReconcileItem) {
 
 func reconcileTopUp(topUp *model.TopUp, dryRun bool) EpayReconcileItem {
 	item := EpayReconcileItem{OrderType: "topup", TradeNo: topUp.TradeNo}
-	result, err := QueryEpayOrder(topUp.TradeNo)
+	result, err := queryEpayOrder(topUp.TradeNo, topUp.PaymentMethod)
 	if err != nil {
 		item.Action = "provider_query_failed"
 		item.Error = err.Error()
 		return item
 	}
-	if err := validateEpayResult(result, topUp.TradeNo, topUp.Money); err != nil {
+	if err := validateEpayResult(result, topUp.TradeNo, topUp.Money, expectedEpayPartner(topUp.PaymentMethod)); err != nil {
 		item.Action = "validation_failed"
 		item.Error = err.Error()
 		return item
@@ -121,13 +122,13 @@ func reconcileTopUp(topUp *model.TopUp, dryRun bool) EpayReconcileItem {
 
 func reconcileSubscription(order *model.SubscriptionOrder, dryRun bool) EpayReconcileItem {
 	item := EpayReconcileItem{OrderType: "subscription", TradeNo: order.TradeNo}
-	result, err := QueryEpayOrder(order.TradeNo)
+	result, err := queryEpayOrder(order.TradeNo, order.PaymentMethod)
 	if err != nil {
 		item.Action = "provider_query_failed"
 		item.Error = err.Error()
 		return item
 	}
-	if err := validateEpayResult(result, order.TradeNo, order.Money); err != nil {
+	if err := validateEpayResult(result, order.TradeNo, order.Money, expectedEpayPartner(order.PaymentMethod)); err != nil {
 		item.Action = "validation_failed"
 		item.Error = err.Error()
 		return item
@@ -150,14 +151,14 @@ func reconcileSubscription(order *model.SubscriptionOrder, dryRun bool) EpayReco
 	return item
 }
 
-func validateEpayResult(result *EpayOrderQueryResult, tradeNo string, money float64) error {
+func validateEpayResult(result *EpayOrderQueryResult, tradeNo string, money float64, expectedPid string) error {
 	if result.Code != 1 {
 		return errors.New("provider did not find a successful query result")
 	}
 	if result.OutTradeNo != tradeNo {
 		return errors.New("provider out_trade_no mismatch")
 	}
-	if result.Pid != operation_setting.EpayId {
+	if result.Pid != expectedPid {
 		return errors.New("provider pid mismatch")
 	}
 	amount, err := strconv.ParseFloat(strings.TrimSpace(result.Money), 64)
@@ -168,18 +169,37 @@ func validateEpayResult(result *EpayOrderQueryResult, tradeNo string, money floa
 }
 
 func QueryEpayOrder(outTradeNo string) (*EpayOrderQueryResult, error) {
-	if outTradeNo == "" || operation_setting.PayAddress == "" || operation_setting.EpayId == "" || operation_setting.EpayKey == "" {
+	return queryEpayOrder(outTradeNo, "")
+}
+
+func expectedEpayPartner(paymentMethod string) string {
+	if paymentMethod == "drip" {
+		return strings.TrimSpace(os.Getenv("DRIP_PID"))
+	}
+	return operation_setting.EpayId
+}
+
+func queryEpayOrder(outTradeNo, paymentMethod string) (*EpayOrderQueryResult, error) {
+	address, pid, key := operation_setting.PayAddress, operation_setting.EpayId, operation_setting.EpayKey
+	if paymentMethod == "drip" {
+		pid, key = strings.TrimSpace(os.Getenv("DRIP_PID")), strings.TrimSpace(os.Getenv("DRIP_KEY"))
+		address = strings.TrimSpace(os.Getenv("DRIP_ADDRESS"))
+		if address == "" {
+			address = "https://drip.abnt.it/epay"
+		}
+	}
+	if outTradeNo == "" || address == "" || pid == "" || key == "" {
 		return nil, errors.New("epay settings or order number are incomplete")
 	}
-	u, err := url.Parse(operation_setting.PayAddress)
+	u, err := url.Parse(address)
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return nil, errors.New("invalid epay address")
 	}
 	u.Path = strings.TrimSuffix(strings.TrimRight(u.Path, "/"), "/pay") + "/api.php"
 	q := u.Query()
 	q.Set("act", "order")
-	q.Set("pid", operation_setting.EpayId)
-	q.Set("key", operation_setting.EpayKey)
+	q.Set("pid", pid)
+	q.Set("key", key)
 	q.Set("out_trade_no", outTradeNo)
 	u.RawQuery = q.Encode()
 	seconds := common.GetEnvOrDefault("EPAY_ORDER_RECONCILE_HTTP_TIMEOUT_SECONDS", 15)
