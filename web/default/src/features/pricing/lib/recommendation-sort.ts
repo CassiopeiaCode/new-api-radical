@@ -54,8 +54,7 @@ export function sortModelsByRecommendation<T extends { model_name: string }>(
     const value = values.get(model.model_name) ?? []
     scores.set(
       model.model_name,
-      ((value[0] ?? averages[0]) *
-        (50 + (value[1] ?? averages[1]))) /
+      ((value[0] ?? averages[0]) * (50 + (value[1] ?? averages[1]))) /
         (5 + (value[2] ?? averages[2]))
     )
   }
