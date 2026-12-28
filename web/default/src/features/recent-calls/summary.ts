@@ -1,6 +1,6 @@
 export function summarizeRequest(raw?: string): {
   messages: string[]
-  references: string[]
+  references: { value: string; count: number }[]
 } {
   if (!raw) return { messages: [], references: [] }
   let body: unknown
@@ -39,14 +39,19 @@ export function summarizeRequest(raw?: string): {
     Object.values(record).forEach(visit)
   }
   visit(body)
-  const references: string[] = []
+  const counts = new Map<string, number>()
   // Match URLs first so their path segments are not listed as local files.
   const pattern =
     /https?:\/\/[^\s<>"'`]+|[A-Za-z]:[\\/][^\s<>"'`|]+|\\\\[^\s<>"'`|]+|(?:~\/|\/)[\w.@~+-]+(?:\/[^\s<>"'`|,;:()[\]{}]+)*/g
   for (const value of strings) {
     for (const match of value.matchAll(pattern)) {
-      references.push(match[0].replace(/[.,;!?\])}]+$/, ''))
+      const reference = match[0].replace(/[.,;!?\])}]+$/, '')
+      counts.set(reference, (counts.get(reference) ?? 0) + 1)
     }
   }
+  const references = [...counts]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5)
   return { messages: messages.slice(-5), references }
 }

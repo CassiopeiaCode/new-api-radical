@@ -476,13 +476,12 @@ export function RecentCalls() {
                         {t('Context links and file paths')}
                       </h3>
                       <ol className='list-inside list-decimal space-y-1 font-mono text-xs break-all'>
-                        {summary.references.map((reference, index) => (
-                          <li
-                            key={summary.references
-                              .slice(0, index + 1)
-                              .join('\u0000')}
-                          >
-                            {reference}
+                        {summary.references.map((reference) => (
+                          <li key={reference.value}>
+                            {reference.value}{' '}
+                            <span className='text-muted-foreground'>
+                              ×{reference.count}
+                            </span>
                           </li>
                         ))}
                       </ol>
