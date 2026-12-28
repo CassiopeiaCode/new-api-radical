@@ -49,13 +49,15 @@ export function summarizeRequest(raw?: string): {
       if (
         reference.startsWith('/') &&
         reference.split('/').filter(Boolean).length < 2
-      )
+      ) {
         continue
+      }
       if (
         /^[A-Za-z]:[\\/]/.test(reference) &&
         reference.slice(3).split(/[\\/]/).filter(Boolean).length < 2
-      )
+      ) {
         continue
+      }
       counts.set(reference, (counts.get(reference) ?? 0) + 1)
     }
   }
