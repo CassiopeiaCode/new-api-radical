@@ -46,6 +46,16 @@ export function summarizeRequest(raw?: string): {
   for (const value of strings) {
     for (const match of value.matchAll(pattern)) {
       const reference = match[0].replace(/[.,;!?\])}]+$/, '')
+      if (
+        reference.startsWith('/') &&
+        reference.split('/').filter(Boolean).length < 2
+      )
+        continue
+      if (
+        /^[A-Za-z]:[\\/]/.test(reference) &&
+        reference.slice(3).split(/[\\/]/).filter(Boolean).length < 2
+      )
+        continue
       counts.set(reference, (counts.get(reference) ?? 0) + 1)
     }
   }
