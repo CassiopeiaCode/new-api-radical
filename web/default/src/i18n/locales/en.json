@@ -5226,6 +5226,9 @@
     "Unique IPs": "Unique IPs",
     "Visitor ID": "Visitor ID",
     "calls": "calls",
-    "users": "users"
+    "users": "users",
+    "Latest user messages": "Latest user messages",
+    "Context links and file paths": "Context links and file paths",
+    "Call summary": "Summary"
   }
 }

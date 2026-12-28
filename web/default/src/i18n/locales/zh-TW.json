@@ -5219,6 +5219,9 @@
     "Unique IPs": "獨立 IP 數",
     "Visitor ID": "訪客 ID",
     "calls": "筆呼叫",
-    "users": "個用戶"
+    "users": "個用戶",
+    "Latest user messages": "最近的用户消息",
+    "Context links and file paths": "上下文链接和文件路径",
+    "Call summary": "简洁"
   }
 }

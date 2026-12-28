@@ -5187,6 +5187,9 @@
     "Active task history": "Active task history",
     "Global slots": "Global slots",
     "Failed to load active tasks": "Failed to load active tasks",
-    "Activity window": "Окно активности"
+    "Activity window": "Окно активности",
+    "Latest user messages": "Latest user messages",
+    "Context links and file paths": "Context links and file paths",
+    "Call summary": "Summary"
   }
 }

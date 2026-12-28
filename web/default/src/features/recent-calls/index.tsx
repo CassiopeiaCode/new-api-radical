@@ -1,12 +1,3 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-*/
-import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
   Check,
@@ -16,6 +7,15 @@ import {
   Terminal,
   X,
 } from 'lucide-react'
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+*/
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
@@ -33,6 +33,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+
+import { summarizeRequest } from './summary'
 
 type RecentCall = {
   id: number
@@ -92,10 +94,9 @@ export function RecentCalls() {
   const [selected, setSelected] = useState<RecentCall | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
-  const [detailLoading, setDetailLoading] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [detailTab, setDetailTab] = useState('raw')
+  const [detailTab, setDetailTab] = useState('summary')
   const [copied, setCopied] = useState(false)
 
   const load = useCallback(async () => {
@@ -112,16 +113,14 @@ export function RecentCalls() {
     void load()
   }, [load])
 
-  const detail = async (id: number) => {
-    setSelectedId(id)
-    setDetailLoading(true)
-    try {
-      const result = await api.get(`/api/debug/recent_calls/${id}`)
-      setSelected(result.data?.data ?? null)
-    } finally {
-      setDetailLoading(false)
-    }
+  const detail = (item: RecentCall) => {
+    setSelectedId(item.id)
+    setSelected(item)
   }
+  const summary = useMemo(
+    () => summarizeRequest(selected?.request?.body),
+    [selected]
+  )
 
   const filteredItems = useMemo(() => {
     const q = keyword.trim().toLowerCase()
@@ -241,7 +240,7 @@ export function RecentCalls() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loading && items.length === 0 ? (
+                  {loading && items.length === 0 && (
                     <TableRow>
                       <TableCell
                         colSpan={5}
@@ -250,7 +249,8 @@ export function RecentCalls() {
                         {t('Loading...')}
                       </TableCell>
                     </TableRow>
-                  ) : filteredItems.length === 0 ? (
+                  )}
+                  {!loading && filteredItems.length === 0 && (
                     <TableRow>
                       <TableCell
                         colSpan={5}
@@ -259,14 +259,15 @@ export function RecentCalls() {
                         {t('No matching calls')}
                       </TableCell>
                     </TableRow>
-                  ) : (
+                  )}
+                  {filteredItems.length > 0 &&
                     filteredItems.map((item) => {
                       const status = getStatusCode(item)
                       const isSelected = selectedId === item.id
                       return (
                         <TableRow
                           key={item.id}
-                          onClick={() => void detail(item.id)}
+                          onClick={() => detail(item)}
                           className={cn(
                             'cursor-pointer transition-colors',
                             isSelected && 'bg-primary/10 hover:bg-primary/15'
@@ -295,9 +296,9 @@ export function RecentCalls() {
                             </div>
                             <div className='text-muted-foreground flex items-center gap-1.5 text-[11px] tabular-nums'>
                               <span>U:{item.user_id}</span>
-                              {item.channel_id ? (
+                              {item.channel_id && (
                                 <span>CH:#{item.channel_id}</span>
-                              ) : null}
+                              )}
                             </div>
                           </TableCell>
                           <TableCell className='max-w-64'>
@@ -321,15 +322,14 @@ export function RecentCalls() {
                           </TableCell>
                         </TableRow>
                       )
-                    })
-                  )}
+                    })}
                 </TableBody>
               </Table>
             </div>
           </div>
 
           <div className='bg-card flex min-h-48 min-w-0 flex-col overflow-hidden rounded-lg border'>
-            {!selected && !detailLoading ? (
+            {!selected && (
               <div className='text-muted-foreground flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm'>
                 <Terminal className='h-8 w-8 opacity-40' />
                 <p className='max-w-sm'>
@@ -338,11 +338,8 @@ export function RecentCalls() {
                   )}
                 </p>
               </div>
-            ) : detailLoading ? (
-              <div className='text-muted-foreground flex flex-1 items-center justify-center p-6 text-sm'>
-                {t('Loading...')}
-              </div>
-            ) : selected ? (
+            )}
+            {selected && (
               <>
                 <div className='bg-muted/30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2'>
                   <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
@@ -401,14 +398,14 @@ export function RecentCalls() {
                       {selected.user_id}
                     </strong>
                   </span>
-                  {selected.channel_id ? (
+                  {selected.channel_id && (
                     <span>
                       {t('Channel')}:{' '}
                       <strong className='text-foreground tabular-nums'>
                         #{selected.channel_id}
                       </strong>
                     </span>
-                  ) : null}
+                  )}
                   <span>{formatTime(selected.created_at)}</span>
                 </div>
 
@@ -433,6 +430,9 @@ export function RecentCalls() {
                 >
                   <div className='shrink-0 border-b px-3 py-1.5'>
                     <TabsList className='h-7'>
+                      <TabsTrigger value='summary' className='text-xs'>
+                        {t('Call summary')}
+                      </TabsTrigger>
                       <TabsTrigger value='raw' className='text-xs'>
                         {t('JSON')}
                       </TabsTrigger>
@@ -444,6 +444,55 @@ export function RecentCalls() {
                       </TabsTrigger>
                     </TabsList>
                   </div>
+
+                  <TabsContent
+                    value='summary'
+                    className='mt-0 min-h-0 flex-1 space-y-4 overflow-auto p-3'
+                  >
+                    <div>
+                      <h3 className='mb-2 text-xs font-semibold'>
+                        {t('Latest user messages')}
+                      </h3>
+                      <div className='space-y-2'>
+                        {summary.messages.map((message, index) => (
+                          <pre
+                            key={summary.messages
+                              .slice(0, index + 1)
+                              .join('\u0000')}
+                            className='bg-muted/40 rounded-md border p-2 text-xs break-words whitespace-pre-wrap'
+                          >
+                            {message || t('(empty)')}
+                          </pre>
+                        ))}
+                        {summary.messages.length === 0 && (
+                          <p className='text-muted-foreground text-xs'>
+                            {t('(empty)')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      <h3 className='mb-2 text-xs font-semibold'>
+                        {t('Context links and file paths')}
+                      </h3>
+                      <ol className='list-inside list-decimal space-y-1 font-mono text-xs break-all'>
+                        {summary.references.map((reference, index) => (
+                          <li
+                            key={summary.references
+                              .slice(0, index + 1)
+                              .join('\u0000')}
+                          >
+                            {reference}
+                          </li>
+                        ))}
+                      </ol>
+                      {summary.references.length === 0 && (
+                        <p className='text-muted-foreground text-xs'>
+                          {t('(empty)')}
+                        </p>
+                      )}
+                    </div>
+                  </TabsContent>
 
                   <TabsContent
                     value='raw'
@@ -522,7 +571,8 @@ export function RecentCalls() {
                       selected.stream.chunks.length > 0 && (
                         <div>
                           <div className='text-muted-foreground mb-1.5 text-xs font-semibold uppercase'>
-                            {t('Stream Chunks')} ({selected.stream.chunks.length})
+                            {t('Stream Chunks')} (
+                            {selected.stream.chunks.length})
                           </div>
                           <pre className='bg-muted/50 max-h-80 overflow-auto rounded-md border p-3 font-mono text-xs leading-relaxed whitespace-pre'>
                             {selected.stream.chunks.join('\n')}
@@ -531,7 +581,7 @@ export function RecentCalls() {
                       )}
                     {!selected.stream?.aggregated_text &&
                       !selected.response?.body &&
-                      !(selected.stream?.chunks?.length) && (
+                      !selected.stream?.chunks?.length && (
                         <div className='text-muted-foreground py-8 text-center text-xs'>
                           {t('(empty)')}
                         </div>
@@ -539,7 +589,7 @@ export function RecentCalls() {
                   </TabsContent>
                 </Tabs>
               </>
-            ) : null}
+            )}
           </div>
         </div>
       </SectionPageLayout.Content>
