@@ -192,11 +192,13 @@ func main() {
 	store := cookie.NewStore([]byte(common.SessionSecret))
 	store.Options(sessions.Options{
 		Path:     "/",
-		MaxAge:   2592000, // 30 days
+		MaxAge:   common.SessionMaxAge,
 		HttpOnly: true,
 		Secure:   common.SessionCookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	})
+	// Options only sets browser expiry. Match the embedded Gorilla codec lifetime.
+	store.(interface{ MaxAge(int) }).MaxAge(common.SessionMaxAge)
 	server.Use(sessions.Sessions("session", store))
 
 	InjectUmamiAnalytics()

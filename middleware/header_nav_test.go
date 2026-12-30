@@ -42,6 +42,7 @@ func performHeaderNavRequest(t *testing.T, handler gin.HandlerFunc, authenticate
 	router.Use(sessions.Sessions("session", cookie.NewStore([]byte("header-nav-test"))))
 	router.GET("/login", func(c *gin.Context) {
 		session := sessions.Default(c)
+		session.Set("last_refreshed_at", common.GetTimestamp())
 		session.Set("username", "tester")
 		session.Set("role", common.RoleCommonUser)
 		session.Set("id", 1)

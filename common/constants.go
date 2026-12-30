@@ -72,6 +72,11 @@ var DefaultCollapseSidebar = false // default value of collapse sidebar
 
 // Any options with "Secret", "Token" in its key won't be return by GetOptions
 
+const (
+	SessionMaxAge          = 400 * 24 * 60 * 60
+	SessionRefreshInterval = 24 * 60 * 60
+)
+
 var SessionSecret = uuid.New().String()
 var CryptoSecret = uuid.New().String()
 var SessionCookieSecure = false

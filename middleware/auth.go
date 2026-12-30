@@ -34,6 +34,8 @@ func validUserInfo(username string, role int) bool {
 	return true
 }
 
+var getSessionUser = model.GetUserById
+
 func authHelper(c *gin.Context, minRole int) {
 	session := sessions.Default(c)
 	username := session.Get("username")
@@ -120,6 +122,38 @@ func authHelper(c *gin.Context, minRole int) {
 		})
 		c.Abort()
 		return
+	}
+	if !useAccessToken {
+		now := common.GetTimestamp()
+		last, ok := session.Get("last_refreshed_at").(int64)
+		if !ok || now-last >= common.SessionRefreshInterval {
+			user, err := getSessionUser(apiUserId, false)
+			switch {
+			case errors.Is(err, gorm.ErrRecordNotFound), err == nil && (user == nil || user.Status == common.UserStatusDisabled):
+				session.Clear()
+				if saveErr := session.Save(); saveErr != nil {
+					common.SysError("clear session: " + saveErr.Error())
+				}
+				code, message := http.StatusOK, i18n.MsgAuthUserBanned
+				if err != nil || user == nil {
+					code, message = http.StatusUnauthorized, i18n.MsgAuthNotLoggedIn
+				}
+				c.AbortWithStatusJSON(code, gin.H{"success": false, "message": common.TranslateMessage(c, message)})
+				return
+			case err != nil:
+				common.SysError("refresh session: " + err.Error())
+			default:
+				username, role, status = user.Username, user.Role, user.Status
+				session.Set("username", username)
+				session.Set("role", role)
+				session.Set("status", status)
+				session.Set("group", user.Group)
+				session.Set("last_refreshed_at", now)
+				if err := session.Save(); err != nil {
+					common.SysError("save refreshed session: " + err.Error())
+				}
+			}
+		}
 	}
 	if status.(int) == common.UserStatusDisabled {
 		c.JSON(http.StatusOK, gin.H{
